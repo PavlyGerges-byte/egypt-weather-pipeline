@@ -6,3 +6,7 @@ dbt_project/egypt_weather/target/
 dbt_project/egypt_weather/logs/
 dbt_project/egypt_weather/dbt_packages/
 dbt_project/egypt_weather/dev.duckdb
+dbt_project/logs/
+dbt_project/egypt_weather/seeds/
+dbt_project/egypt_weather/snapshots/
+dbt_project/egypt_weather/tests/
