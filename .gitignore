@@ -12,3 +12,6 @@ dbt_project/egypt_weather/snapshots/
 dbt_project/egypt_weather/tests/
 dbt_project/egypt_weather/analyses/
 dbt_project/egypt_weather/macros/
+
+.airflow_venv/
+airflow_home/
