@@ -2,3 +2,7 @@
 __pycache__/
 *.duckdb
 data/raw/
+dbt_project/egypt_weather/target/
+dbt_project/egypt_weather/logs/
+dbt_project/egypt_weather/dbt_packages/
+dbt_project/egypt_weather/dev.duckdb
