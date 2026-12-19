@@ -41,7 +41,7 @@ def fetch(url: str, params: dict, retries: int = 3) -> dict:
     """Call the API; retry with a growing wait if it fails."""
     for attempt in range(1, retries + 1):
         try:
-            response = requests.get(url, params=params, timeout=30)
+            response = requests.get(url, params=params, timeout=60)
             response.raise_for_status()
             return response.json()
         except requests.RequestException as error:
@@ -101,7 +101,7 @@ def main() -> int:
         except Exception as error:
             print(f"  FAILED {city}: {error}")
             failed.append(city)
-        time.sleep(1)  # be polite to the free API
+        time.sleep(2.5)  # be polite to the free API
 
     if failed:
         print(f"\nFailed cities: {failed}")
