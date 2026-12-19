@@ -29,6 +29,18 @@ jobs:
       - name: Run load_raw
         run: python ingestion/load_raw.py
 
+      - name: Setup dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat <<EOF > ~/.dbt/profiles.yml
+          egypt_weather:
+            target: dev
+            outputs:
+              dev:
+                type: duckdb
+                path: ${GITHUB_WORKSPACE}/weather.duckdb
+                schema: main
+          EOF
       - name: Run dbt build
         working-directory: dbt_project/egypt_weather
         run: dbt build
