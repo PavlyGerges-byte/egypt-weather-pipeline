@@ -15,3 +15,7 @@ dbt_project/egypt_weather/macros/
 
 .airflow_venv/
 airflow_home/
+
+airflow_home/
+.venv_airflow/
+__pycache__/
