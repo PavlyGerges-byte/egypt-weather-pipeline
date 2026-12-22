@@ -1,9 +1,9 @@
-name: Daily Egypt Weather Pipeline
+name: Daily Weather Pipeline
 
 on:
   schedule:
-    - cron: "0 2 * * *"
-  workflow_dispatch:
+    - cron: "0 6 * * *"   # يوميًا الساعة 6 صباحًا UTC
+  workflow_dispatch:        # تشغيل يدوي من تبويب Actions
 
 jobs:
   run-pipeline:
@@ -20,27 +20,41 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install dbt-core dbt-duckdb
 
-      - name: Run extract
-        run: python ingestion/extract_weather.py --mode daily
+      - name: Extract and load weather data
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python ingestion/extract_weather.py
+          python ingestion/load_raw.py
 
-      - name: Run load_raw
-        run: python ingestion/load_raw.py
-
-      - name: Setup dbt profile
+      - name: Create dbt profiles.yml for CI
         run: |
           mkdir -p ~/.dbt
-          cat <<EOF > ~/.dbt/profiles.yml
+          cat << 'PROFILE' > ~/.dbt/profiles.yml
           egypt_weather:
             target: dev
             outputs:
               dev:
                 type: duckdb
-                path: ${GITHUB_WORKSPACE}/weather.duckdb
+                path: ${{ github.workspace }}/weather.duckdb
                 schema: main
-          EOF
-      - name: Run dbt build
+          PROFILE
+
+      - name: Run dbt transformations and tests
         working-directory: dbt_project/egypt_weather
-        run: dbt build
+        run: |
+          dbt deps || true
+          dbt build
+
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -c "import os, json; from urllib.request import Request, urlopen; token=os.environ.get('TELEGRAM_BOT_TOKEN'); chat_id=os.environ.get('TELEGRAM_CHAT_ID'); msg='❌ GitHub Actions failed: egypt_weather_pipeline (${{ github.run_id }})'; req=Request(f'https://api.telegram.org/bot{token}/sendMessage', data=json.dumps({'chat_id': chat_id, 'text': msg}).encode(), headers={'Content-Type':'application/json'}); urlopen(req, timeout=10) if token and chat_id else None"
