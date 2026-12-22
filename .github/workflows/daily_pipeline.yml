@@ -2,8 +2,11 @@ name: Daily Weather Pipeline
 
 on:
   schedule:
-    - cron: "0 6 * * *"   # يوميًا الساعة 6 صباحًا UTC
-  workflow_dispatch:        # تشغيل يدوي من تبويب Actions
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-pipeline:
@@ -51,10 +54,24 @@ jobs:
           dbt deps || true
           dbt build
 
+      - name: Export published data
+        run: |
+          mkdir -p data/published
+          python -c "import duckdb; con = duckdb.connect('weather.duckdb'); con.execute(\"COPY fct_weather_daily TO 'data/published/fct_weather_daily.csv' (HEADER, DELIMITER ',')\")"
+
+      - name: Commit and push published data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/published/fct_weather_daily.csv
+          git diff --staged --quiet || (git commit -m "chore: update published weather data" && git push)
+
       - name: Notify Telegram on failure
         if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -c "import os, json; from urllib.request import Request, urlopen; token=os.environ.get('TELEGRAM_BOT_TOKEN'); chat_id=os.environ.get('TELEGRAM_CHAT_ID'); msg='❌ GitHub Actions failed: egypt_weather_pipeline (${{ github.run_id }})'; req=Request(f'https://api.telegram.org/bot{token}/sendMessage', data=json.dumps({'chat_id': chat_id, 'text': msg}).encode(), headers={'Content-Type':'application/json'}); urlopen(req, timeout=10) if token and chat_id else None"
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            -d text="❌ Pipeline failed: ${{ github.workflow }} (run ${{ github.run_id }})"
