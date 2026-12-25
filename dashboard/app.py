@@ -17,7 +17,7 @@ df = load_data()
 
 # Sidebar filter
 cities = sorted(df["city"].unique().tolist())
-selected_city = st.sidebar.selectbox("Select Cities", cities, default=cities)
+selected_city = st.sidebar.selectbox("Select City", cities)
 
 filtered = df[df["city"] == selected_city]
 
