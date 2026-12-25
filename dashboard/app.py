@@ -17,9 +17,9 @@ df = load_data()
 
 # Sidebar filter
 cities = sorted(df["city"].unique().tolist())
-selected_cities = st.sidebar.multiselect("Select Cities", cities, default=cities)
+selected_city = st.sidebar.selectbox("Select Cities", cities, default=cities)
 
-filtered = df[df["city"].isin(selected_cities)]
+filtered = df[df["city"] == selected_city]
 
 # KPIs
 col1, col2, col3 = st.columns(3)
