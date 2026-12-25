@@ -59,6 +59,9 @@ jobs:
           mkdir -p data/published
           python -c "import duckdb; con = duckdb.connect('weather.duckdb'); con.execute(\"COPY fct_weather_daily TO 'data/published/fct_weather_daily.csv' (HEADER, DELIMITER ',')\")"
 
+      - name: Validate published data (hard gate)
+        run: python3 ingestion/validate_published.py
+
       - name: Commit and push published data
         run: |
           git config user.name "github-actions[bot]"
