@@ -16,10 +16,10 @@ def load_data():
 df = load_data()
 
 # Sidebar filter
-cities = sorted(df["city"].unique().tolist())
+cities = ["All"] + sorted(df["city"].unique().tolist())
 selected_city = st.sidebar.selectbox("Select City", cities)
 
-filtered = df[df["city"] == selected_city]
+filtered = df if selected_city == "All" else df[df["city"] == selected_city]
 
 # KPIs
 col1, col2, col3 = st.columns(3)
