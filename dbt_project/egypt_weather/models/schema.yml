@@ -2,18 +2,62 @@ version: 2
 
 models:
   - name: stg_weather
+    description: Staging model for cleaned daily weather records.
     columns:
       - name: city
         tests:
           - not_null
+          - accepted_values:
+              values:
+                - alexandria
+                - aswan
+                - cairo
+                - hurghada
+                - luxor
+                - mansoura
+                - sharm
+                - tanta
       - name: weather_date
         tests:
           - not_null
+
   - name: fct_weather_daily
+    description: Final daily weather fact table published to CSV and dashboard.
     columns:
       - name: city
         tests:
           - not_null
+          - accepted_values:
+              values:
+                - alexandria
+                - aswan
+                - cairo
+                - hurghada
+                - luxor
+                - mansoura
+                - sharm
+                - tanta
       - name: weather_date
+        tests:
+          - not_null
+      - name: temp_max
+        tests:
+          - not_null
+      - name: temp_min
+        tests:
+          - not_null
+      - name: temp_mean
+        tests:
+          - not_null
+      - name: temp_range
+        tests:
+          - not_null
+      - name: precipitation_sum
+        tests:
+          - not_null
+      - name: wind_speed_max
+        tests:
+          - not_null
+      - name: heat_category
         tests:
           - not_null
