@@ -1,18 +1,23 @@
-# egypt-weather-pipeline
+# Egypt Weather Pipeline
 
-## Data Profiling
+Automated end-to-end weather data pipeline and public analytics dashboard for major Egyptian cities (Alexandria, Aswan, Cairo, Hurghada, Luxor, Mansoura, Sharm El-Sheikh, Tanta).
 
-Before running dbt transformations, we profile the raw layer using `tests/profile_raw.py` to inspect row counts, nulls, temperature bounds, date coverage, and duplicate `(city, weather_date)` keys:
+## Live Dashboard
+- **Streamlit Community Cloud:** https://egypt-weather-pipeline-wxmd22ztbbzpjyaaa69ek6.streamlit.app
+- **Published Data Layer:** `data/published/fct_weather_daily.csv`
 
-```bash
-python tests/profile_raw.py
+## Architecture
+- **Ingestion:** Python extraction & raw loading (`ingestion/extract_weather.py`, `ingestion/load_raw.py`)
+- **Storage & Transformation:** DuckDB + dbt (`dbt_project/egypt_weather`) producing `fct_weather_daily`
+- **Orchestration & Alerting:** GitHub Actions scheduled workflow (`.github/workflows/daily_pipeline.yml`) with Telegram failure alerts
+- **Visualization:** Streamlit (`dashboard/app.py`) with city filtering, KPIs, monthly trends, and hottest days table
 
-## dbt Transformations
+## Why GitHub Actions Instead of Airflow?
+For a lightweight daily portfolio pipeline without a persistent VM, GitHub Actions provides zero-cost scheduling, native secret management, git-tracked exports, and Telegram alerting with minimal operational overhead.
 
-The transformation layer lives in `dbt_project/egypt_weather` and runs against DuckDB:
-
-- **Source (`raw.weather_daily`)**: Raw daily weather records ingested from Open-Meteo for Egyptian cities.
-- **Staging (`models/staging/stg_weather.sql`)**: Casts columns to clean types and deduplicates records using `ROW_NUMBER()` partitioned by `(city, weather_date)`.
-- **Marts (`models/marts/fct_weather_daily.sql`)**: Materialized table (8,672 rows verified) adding `temp_range` and `heat_category`.
-
-Run `dbt run` and `dbt test` inside `dbt_project/egypt_weather`.
+## Project Structure
+- `dashboard/app.py` — Streamlit analytical dashboard
+- `data/published/fct_weather_daily.csv` — Daily published fact table
+- `dbt_project/egypt_weather` — dbt models, tests, and DuckDB setup
+- `ingestion/` — Extraction and loading scripts
+- `.github/workflows/daily_pipeline.yml` — Scheduled daily orchestration
