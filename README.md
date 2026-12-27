@@ -1,28 +1,27 @@
-# Egypt Weather Pipeline
+# 🇪🇬 Egypt Weather Daily Data Pipeline
 
-Automated end-to-end weather data pipeline and public analytics dashboard for major Egyptian cities (Alexandria, Aswan, Cairo, Hurghada, Luxor, Mansoura, Sharm El-Sheikh, Tanta).
+![Pipeline Status](https://github.com/PavlyGerges-byte/egypt-weather-pipeline/actions/workflows/daily_pipeline.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.x-blue)
+![DuckDB](https://img.shields.io/badge/Database-DuckDB-yellow)
+![dbt](https://img.shields.io/badge/Transform-dbt-orange)
+![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-red)
 
-## Live Dashboard
-- **Streamlit Community Cloud:** https://egypt-weather-pipeline-wxmd22ztbbzpjyaaa69ek6.streamlit.app
-- **Published Data Layer:** `data/published/fct_weather_daily.csv`
+An **end-to-end, automated Data Engineering pipeline** that extracts daily weather data for major Egyptian cities, profiles and cleans it using **DuckDB & dbt**, enforces a strict **Data Quality Hard Gate** before publishing, and serves live insights via a **Streamlit Dashboard**.
 
-## Architecture
-- **Ingestion:** Python extraction & raw loading (`ingestion/extract_weather.py`, `ingestion/load_raw.py`)
-- **Storage & Transformation:** DuckDB + dbt (`dbt_project/egypt_weather`) producing `fct_weather_daily`
-- **Orchestration & Alerting:** GitHub Actions scheduled workflow (`.github/workflows/daily_pipeline.yml`) with Telegram failure alerts
-- **Visualization:** Streamlit (`dashboard/app.py`) with city filtering, KPIs, monthly trends, and hottest days table
+> **Live Dashboard:** [Egypt Weather Daily Dashboard](https://egypt-weather-pipeline-wxmd22ztbbzpjyaaa69ek6.streamlit.app)
 
-## Why GitHub Actions Instead of Airflow?
-For a lightweight daily portfolio pipeline without a persistent VM, GitHub Actions provides zero-cost scheduling, native secret management, git-tracked exports, and Telegram alerting with minimal operational overhead.
+---
 
-## Project Structure
-- `dashboard/app.py` — Streamlit analytical dashboard
-- `data/published/fct_weather_daily.csv` — Daily published fact table
-- `dbt_project/egypt_weather` — dbt models, tests, and DuckDB setup
-- `ingestion/` — Extraction and loading scripts
-- `.github/workflows/daily_pipeline.yml` — Scheduled daily orchestration
+## 🧠 Architecture & Orchestration Flow
 
-## Data Quality Hard Gate
-- **dbt Schema Tests:** `dbt_project/egypt_weather/models/schema.yml` enforces `not_null` and `accepted_values` on `stg_weather` and `fct_weather_daily`.
-- **Published CSV Validator:** `ingestion/validate_published.py` validates the 9 expected columns, city allow-list, `YYYY-MM-DD` date format, `(city, weather_date)` uniqueness, temperature bounds, non-negative rain/wind, and `heat_category` before publication.
-- **CI/CD Enforcement:** `.github/workflows/daily_pipeline.yml` runs `python3 ingestion/validate_published.py` as a blocking step before `Commit and push published data`.
+Every step runs **automatically** in a strict sequence via **GitHub Actions** (`daily_pipeline.yml`). If any critical check fails, the pipeline **halts immediately** to prevent corrupted data from reaching the dashboard.
+
+```mermaid
+flowchart TD
+    A[⏰ Orchestration: GitHub Actions Trigger] --> B[1. Extract: ingestion/extract_weather.py]
+    B --> C[2. Load Raw: ingestion/load_raw.py]
+    C --> D[3. Unified Profiling: tests/profile_raw.py]
+    D --> E[4. Clean & Transform: dbt + DuckDB]
+    E --> F{5. Validation Hard Gate<br/>ingestion/validate_published.py}
+    F -- ❌ Failed --> G[🚨 Alert & Block Pipeline<br/>Exit Code 1]
+    F -- ✅ Passed --> H[6. Publish & Serve<br/>Streamlit Cloud Dashboard]
