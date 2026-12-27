@@ -9,8 +9,9 @@ st.caption("Automated pipeline using GitHub Actions + DuckDB + dbt")
 @st.cache_data
 def load_data():
     df = pd.read_csv("data/published/fct_weather_daily.csv")
-    df["weather_date"] = pd.to_datetime(df["weather_date"])
-    df["month"] = df["weather_date"].dt.to_period("M").astype(str)
+    dt = pd.to_datetime(df["weather_date"])
+    df["month"] = dt.dt.to_period("M").astype(str)
+    df["weather_date"] = dt.dt.strftime("%Y-%m-%d")
     return df
 
 df = load_data()
