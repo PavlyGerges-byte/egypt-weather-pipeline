@@ -37,18 +37,20 @@ ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 
-def fetch(url: str, params: dict, retries: int = 3) -> dict:
-    """Call the API; retry with a growing wait if it fails."""
+def fetch(url: str, params: dict, retries: int = 5, timeout: int = 30) -> dict:
+    """Call the API; retry with exponential backoff if it fails."""
     for attempt in range(1, retries + 1):
         try:
-            response = requests.get(url, params=params, timeout=60)
+            response = requests.get(url, params=params, timeout=timeout)
             response.raise_for_status()
             return response.json()
         except requests.RequestException as error:
             print(f"  attempt {attempt}/{retries} failed: {error}")
             if attempt == retries:
                 raise
-            time.sleep(2 ** attempt)
+            wait_seconds = min(60, 5 * (2 ** (attempt - 1)))
+            print(f"  waiting {wait_seconds}s before retry...")
+            time.sleep(wait_seconds)
 
 
 def build_request(mode: str, lat: float, lon: float, start: str):
@@ -101,11 +103,11 @@ def main() -> int:
         except Exception as error:
             print(f"  FAILED {city}: {error}")
             failed.append(city)
-        time.sleep(2.5)  # be polite to the free API
+        time.sleep(3.5)  # be polite to the free API
 
     if failed:
         print(f"\nFailed cities: {failed}")
-        return 1  # non-zero exit code => Airflow will mark the task as failed
+        return 1  # non-zero exit code => Airflow/GitHub Actions will mark the task as failed
     print("\nAll cities extracted successfully.")
     return 0
 
